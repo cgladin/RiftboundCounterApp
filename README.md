@@ -68,4 +68,8 @@ The script requires a signed release (see above) and uses `adb` from the Android
 
 ## License
 
-See [LICENSE](LICENSE).
+This project is available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+It is source-available, but it is **not an OSI-approved open-source license** because it
+does not permit commercial use. Commercial use requires separate permission from the
+copyright holder. The license permits personal noncommercial use and use by qualifying
+noncommercial organizations; see the license for its full terms.
