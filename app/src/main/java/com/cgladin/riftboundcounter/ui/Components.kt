@@ -1,10 +1,12 @@
 package com.cgladin.riftboundcounter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,36 +21,45 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.cgladin.riftboundcounter.R
 import com.cgladin.riftboundcounter.game.GameState
 import com.cgladin.riftboundcounter.game.formatTimer
@@ -86,6 +97,8 @@ internal object Palette {
  * @param remainingSeconds seconds until the limit; negative during overtime.
  * @param isOvertime whether the limit has been exceeded.
  * @param isRunning whether the timer is running.
+ * @param hasStarted whether the timer can be reset.
+ * @param twoPlayers whether two-player mode is active.
  * @param onToggle callback to start or pause the timer.
  * @param onReset callback to reset the timer.
  * @param onOpenSettings callback to open the settings.
@@ -96,11 +109,15 @@ fun TimerBar(
     remainingSeconds: Int,
     isOvertime: Boolean,
     isRunning: Boolean,
+    hasStarted: Boolean,
     onToggle: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    twoPlayers: Boolean = true,
 ) {
+    var showResetDialog by rememberSaveable(hasStarted) { mutableStateOf(false) }
+
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -124,14 +141,161 @@ fun TimerBar(
                 Text(stringResource(if (isRunning) R.string.timer_pause else R.string.timer_start))
             }
             Button(
-                onClick = onReset,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                onClick = { showResetDialog = true },
+                enabled = hasStarted,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.DarkGray,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFF242424),
+                    disabledContentColor = Color(0xFF939393),
+                ),
             ) { Text(stringResource(R.string.timer_reset)) }
             IconButton(onClick = onOpenSettings) {
                 Icon(
                     imageVector = Icons.Default.Settings,
                     contentDescription = stringResource(R.string.settings_title),
                     tint = Palette.OnBackground,
+                )
+            }
+        }
+    }
+
+    if (hasStarted && showResetDialog) {
+        ResetTimerConfirmationDialog(
+            twoPlayers = twoPlayers,
+            onConfirm = {
+                showResetDialog = false
+                onReset()
+            },
+            onDismiss = { showResetDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ResetConfirmationCard(
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = {},
+        ),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF1E1E1E),
+        tonalElevation = 8.dp,
+        shadowElevation = 8.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.timer_reset_title),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Palette.OnBackground,
+            )
+            Text(
+                text = stringResource(R.string.timer_reset_confirm),
+                fontSize = 14.sp,
+                color = Palette.OnBackground.copy(alpha = 0.8f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onCancel) {
+                    Text(stringResource(R.string.cancel), color = Palette.OnBackground)
+                }
+                Button(
+                    onClick = onConfirm,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Palette.Overtime,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    Text(stringResource(R.string.confirm), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ResetTimerConfirmationDialog(
+    twoPlayers: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f))
+                .clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (twoPlayers) {
+                if (landscape) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ResetConfirmationCard(
+                            onConfirm = onConfirm,
+                            onCancel = onDismiss,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ResetConfirmationCard(
+                            onConfirm = onConfirm,
+                            onCancel = onDismiss,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        ResetConfirmationCard(
+                            onConfirm = onConfirm,
+                            onCancel = onDismiss,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .rotate(180f),
+                        )
+                        ResetConfirmationCard(
+                            onConfirm = onConfirm,
+                            onCancel = onDismiss,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            } else {
+                ResetConfirmationCard(
+                    onConfirm = onConfirm,
+                    onCancel = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .padding(24.dp),
                 )
             }
         }
@@ -240,6 +404,44 @@ fun PlayerPanel(
                 fontSize = if (isVictory) 100.sp else 120.sp,
                 fontWeight = FontWeight.Bold,
                 color = onPlayerColor,
+            )
+        }
+
+        ScorePips(
+            score = score,
+            contentColor = onPlayerColor,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 20.dp),
+        )
+    }
+}
+
+@Composable
+private fun ScorePips(
+    score: Int,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    totalPips: Int = GameState.MAX_SCORE,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val filledCount = score.coerceIn(0, totalPips)
+        for (i in 0 until totalPips) {
+            val isFilled = i < filledCount
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .then(
+                        if (isFilled) {
+                            Modifier.background(contentColor, CircleShape)
+                        } else {
+                            Modifier.border(2.dp, contentColor, CircleShape)
+                        }
+                    ),
             )
         }
     }
@@ -396,6 +598,10 @@ fun SettingsDialog(
     onPlayerTwoColorChange: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var timerInputText by remember(timerLimitMinutes) {
+        mutableStateOf(timerLimitMinutes.toString())
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -418,7 +624,7 @@ fun SettingsDialog(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     IconButton(
@@ -427,10 +633,19 @@ fun SettingsDialog(
                     ) {
                         Text("−", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text(
-                        "$timerLimitMinutes min",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                    OutlinedTextField(
+                        value = timerInputText,
+                        onValueChange = { input ->
+                            timerInputText = input
+                            val minutes = input.filter { it.isDigit() }.toIntOrNull()
+                            if (minutes != null && minutes in 1..999) {
+                                onTimerLimitChange(minutes)
+                            }
+                        },
+                        suffix = { Text("min") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
                     )
                     IconButton(
                         onClick = { onTimerLimitChange(timerLimitMinutes + 5) },

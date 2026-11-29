@@ -8,6 +8,11 @@ import org.junit.Test
 class GameStateTest {
 
     @Test
+    fun defaultStateHasTwoPlayersEnabled() {
+        assertTrue(GameState().twoPlayers)
+    }
+
+    @Test
     fun scoreIsClampedBetweenZeroAndMax() {
         val low = GameState().withScoreChange(Player.ONE, -1)
         assertEquals(0, low.playerOneScore)
@@ -57,6 +62,24 @@ class GameStateTest {
         val state = GameState(elapsedSeconds = 99, isTimerRunning = true).withTimerReset()
         assertEquals(0, state.elapsedSeconds)
         assertFalse(state.isTimerRunning)
+        assertFalse(state.hasStarted)
+    }
+
+    @Test
+    fun runningOrElapsedTimerCanBeReset() {
+        assertFalse(GameState().hasStarted)
+        assertTrue(GameState(isTimerRunning = true).hasStarted)
+        assertTrue(GameState(elapsedSeconds = 10).hasStarted)
+        assertTrue(GameState(elapsedSeconds = 10, isTimerRunning = true).hasStarted)
+    }
+
+    @Test
+    fun timerCanBeResetWhenPausedBeforeFirstTick() {
+        val paused = GameState().withTimerStarted().copy(isTimerRunning = false)
+
+        assertEquals(0, paused.elapsedSeconds)
+        assertTrue(paused.hasStarted)
+        assertFalse(paused.withTimerReset().hasStarted)
     }
 
     @Test

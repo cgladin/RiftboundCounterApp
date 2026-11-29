@@ -2,7 +2,7 @@
     <string name="app_name">Riftbound Counter</string>
     <string name="timer_start">Start</string>
     <string name="timer_pause">Pause</string>
-    <string name="timer_reset">Reset</string>
+    <string name="timer_reset">Time Reset</string>
     <string name="dice_mode">Dé 20</string>
     <string name="points_mode">Points</string>
     <string name="dice_roll_hint">Touchez pour lancer</string>
@@ -17,4 +17,8 @@
     <string name="player_two_color">Couleur Joueur 2</string>
     <string name="close">Fermer</string>
     <string name="victory">Victoire !</string>
+    <string name="timer_reset_title">Réinitialiser le chronomètre</string>
+    <string name="timer_reset_confirm">Voulez-vous vraiment réinitialiser le chronomètre ?</string>
+    <string name="confirm">Réinitialiser</string>
+    <string name="cancel">Annuler</string>
 </resources>

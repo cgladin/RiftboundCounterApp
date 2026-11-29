@@ -70,7 +70,7 @@ class CounterViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun startTimer() {
-        _state.update { it.copy(isTimerRunning = true) }
+        _state.update { it.withTimerStarted() }
         tickerJob = viewModelScope.launch {
             while (true) {
                 delay(TICK_MILLIS)

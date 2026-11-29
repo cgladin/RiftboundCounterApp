@@ -156,6 +156,8 @@ fun CounterScreen(
             remainingSeconds = state.remainingSeconds,
             isOvertime = state.isOvertime,
             isRunning = state.isTimerRunning,
+            hasStarted = state.hasStarted,
+            twoPlayers = state.twoPlayers,
             onToggle = onToggleTimer,
             onReset = onResetTimer,
             onOpenSettings = { showSettings = true },
@@ -258,7 +260,7 @@ fun CounterScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onTogglePlayers) {
                 Text(
-                    stringResource(if (state.twoPlayers) R.string.one_player else R.string.two_players),
+                    stringResource(if (state.twoPlayers) R.string.two_players else R.string.one_player),
                     color = Palette.OnBackground,
                 )
             }

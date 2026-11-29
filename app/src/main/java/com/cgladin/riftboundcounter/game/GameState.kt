@@ -11,12 +11,13 @@ enum class Player { ONE, TWO }
 data class GameState(
     val playerOneScore: Int = 0,
     val playerTwoScore: Int = 0,
-    val twoPlayers: Boolean = false,
+    val twoPlayers: Boolean = true,
     val elapsedSeconds: Int = 0,
     val isTimerRunning: Boolean = false,
     val timerLimitSeconds: Int = DEFAULT_TIMER_LIMIT_SECONDS,
     val playerOneColorHex: Long = 0xFFEF7D00L,
     val playerTwoColorHex: Long = 0xFF003A51L,
+    private val timerStarted: Boolean = false,
 ) {
     /** Seconds remaining before the limit; becomes negative during overtime. */
     val remainingSeconds: Int get() = timerLimitSeconds - elapsedSeconds
@@ -26,6 +27,9 @@ data class GameState(
 
     /** Configured timer duration, expressed as whole minutes. */
     val timerLimitMinutes: Int get() = timerLimitSeconds / 60
+
+    /** Whether the timer has been started or has elapsed time that can be reset. */
+    val hasStarted: Boolean get() = timerStarted || isTimerRunning || elapsedSeconds > 0
 
     /** Returns the score for the specified [player]. */
     fun scoreOf(player: Player): Int = when (player) {
@@ -52,11 +56,15 @@ data class GameState(
     /** Returns a new state with both scores reset to zero, without changing the timer. */
     fun withScoresReset(): GameState = copy(playerOneScore = 0, playerTwoScore = 0)
 
+    /** Starts or resumes the timer. */
+    fun withTimerStarted(): GameState = copy(isTimerRunning = true, timerStarted = true)
+
     /** Returns a new state with one additional second elapsed. */
     fun withTick(): GameState = copy(elapsedSeconds = elapsedSeconds + 1)
 
     /** Resets elapsed time to zero and stops the timer. */
-    fun withTimerReset(): GameState = copy(elapsedSeconds = 0, isTimerRunning = false)
+    fun withTimerReset(): GameState =
+        copy(elapsedSeconds = 0, isTimerRunning = false, timerStarted = false)
 
     /**
      * Returns a new state with the timer duration updated.
