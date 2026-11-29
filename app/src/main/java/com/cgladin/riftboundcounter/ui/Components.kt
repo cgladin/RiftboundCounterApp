@@ -20,14 +20,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -140,16 +143,21 @@ fun TimerBar(
             ) {
                 Text(stringResource(if (isRunning) R.string.timer_pause else R.string.timer_start))
             }
-            Button(
+            FilledIconButton(
                 onClick = { showResetDialog = true },
                 enabled = hasStarted,
-                colors = ButtonDefaults.buttonColors(
+                colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = Color.DarkGray,
                     contentColor = Color.White,
                     disabledContainerColor = Color(0xFF242424),
                     disabledContentColor = Color(0xFF939393),
                 ),
-            ) { Text(stringResource(R.string.timer_reset)) }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = stringResource(R.string.timer_reset_title),
+                )
+            }
             IconButton(onClick = onOpenSettings) {
                 Icon(
                     imageVector = Icons.Default.Settings,
