@@ -178,6 +178,7 @@ fun CounterScreen(
                         score = state.playerTwoScore,
                         color = Color(state.playerTwoColorHex),
                         onChange = { onScoreChange(Player.TWO, it) },
+                        onResetScores = onResetScores,
                         modifier = fm,
                     )
                 },
@@ -200,6 +201,7 @@ fun CounterScreen(
                         score = state.playerOneScore,
                         color = Color(state.playerOneColorHex),
                         onChange = { onScoreChange(Player.ONE, it) },
+                        onResetScores = onResetScores,
                         modifier = fm,
                     )
                 },

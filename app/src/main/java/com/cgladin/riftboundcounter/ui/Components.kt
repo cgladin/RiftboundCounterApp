@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -318,6 +320,7 @@ fun ResetTimerConfirmationDialog(
  * @param score player's current score.
  * @param color panel background color.
  * @param onChange callback receiving the number of points to add or remove.
+ * @param onResetScores callback to reset both players' scores.
  * @param modifier Compose modifier applied to the panel.
  */
 @Composable
@@ -325,11 +328,14 @@ fun PlayerPanel(
     score: Int,
     color: Color,
     onChange: (Int) -> Unit,
+    onResetScores: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val decreaseDescription = stringResource(R.string.decrease_score)
-    val increaseDescription = stringResource(R.string.increase_score)
     val isVictory = score >= GameState.MAX_SCORE
+    val rightActionDescription = stringResource(
+        if (isVictory) R.string.reset_both_scores else R.string.increase_score,
+    )
     val onPlayerColor = Palette.onPlayer(color)
 
     Box(
@@ -363,23 +369,32 @@ fun PlayerPanel(
                 )
             }
 
-            // Right side: increase the score by tapping anywhere on the right half.
+            // The right half adds a point until victory, then resets both scores.
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(
-                        enabled = score < GameState.MAX_SCORE,
-                        onClick = { onChange(1) },
+                        onClick = { if (isVictory) onResetScores() else onChange(1) },
                     )
-                    .semantics { contentDescription = increaseDescription },
+                    .semantics { contentDescription = rightActionDescription },
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 RoundSymbol(
                     label = "+",
-                    enabled = score < GameState.MAX_SCORE,
-                    contentColor = onPlayerColor,
-                    modifier = Modifier.padding(end = 24.dp),
+                    enabled = true,
+                    contentColor = if (isVictory) Palette.OnPlayer else onPlayerColor,
+                    backgroundColor = if (isVictory) Color.White else Palette.ButtonOverlay,
+                    icon = if (isVictory) Icons.Default.Refresh else null,
+                    modifier = Modifier
+                        .padding(end = 24.dp)
+                        .then(
+                            if (isVictory) {
+                                Modifier.border(2.dp, Palette.OnPlayer, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 )
             }
         }
@@ -391,21 +406,18 @@ fun PlayerPanel(
             verticalArrangement = Arrangement.Center,
         ) {
             if (isVictory) {
-                Box(
+                Text(
+                    stringResource(R.string.victory).uppercase(),
                     modifier = Modifier
                         .padding(bottom = 4.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Palette.ButtonOverlay)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.victory).uppercase(),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = onPlayerColor,
-                        letterSpacing = 2.sp,
-                    )
-                }
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = onPlayerColor,
+                    letterSpacing = 2.sp,
+                )
             }
             Text(
                 "$score",
@@ -568,20 +580,32 @@ private fun RoundSymbol(
     enabled: Boolean,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    backgroundColor: Color = Palette.ButtonOverlay,
+    icon: ImageVector? = null,
 ) {
+    val symbolColor = contentColor.copy(alpha = if (enabled) 1f else 0.3f)
     Box(
         modifier
+            .sizeIn(minWidth = 72.dp, minHeight = 68.dp)
             .clip(CircleShape)
-            .background(Palette.ButtonOverlay)
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .background(backgroundColor),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            fontSize = 44.sp,
-            fontWeight = FontWeight.Bold,
-            color = contentColor.copy(alpha = if (enabled) 1f else 0.3f),
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(44.dp),
+                tint = symbolColor,
+            )
+        } else {
+            Text(
+                label,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold,
+                color = symbolColor,
+            )
+        }
     }
 }
 

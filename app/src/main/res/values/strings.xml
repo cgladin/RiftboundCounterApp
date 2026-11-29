@@ -16,6 +16,7 @@
     <string name="player_two_color">Couleur Joueur 2</string>
     <string name="close">Fermer</string>
     <string name="victory">Victoire !</string>
+    <string name="reset_both_scores">Remettre les deux scores à zéro</string>
     <string name="timer_reset_title">Réinitialiser le chronomètre</string>
     <string name="timer_reset_confirm">Voulez-vous vraiment réinitialiser le chronomètre ?</string>
     <string name="confirm">Réinitialiser</string>
